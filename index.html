@@ -93,22 +93,65 @@ footer{padding-bottom:130px}
 </script>
 <footer>Life Quest · Dành cho Windows 64-bit · Cần có mạng khi tải game lần đầu</footer>
 <script>
-// Tự nhận tên tài khoản và repo từ địa chỉ GitHub Pages: <tên>.github.io/<repo>/
+/*
+ * Tải bản phát hành mới nhất từ GitHub Releases.
+ * Dùng username/repository cố định để hoạt động cả với tên miền riêng.
+ */
 (function(){
-  var owner=location.hostname.split('.')[0];
-  var repo=location.pathname.split('/')[1];
-  if(!repo||/\.html$/.test(repo)) repo=location.hostname;
-  var btns=document.querySelectorAll('.dl'), infos=document.querySelectorAll('.info');
-  if(!/\.github\.io$/.test(location.hostname)){infos.forEach(function(i){i.textContent='Nút tải chỉ hoạt động khi trang chạy trên GitHub Pages.';});return;}
-  btns.forEach(function(b){b.href='https://github.com/'+owner+'/'+repo+'/releases/latest';});
-  fetch('https://api.github.com/repos/'+owner+'/'+repo+'/releases/latest')
-    .then(function(r){if(!r.ok)throw 0;return r.json();})
-    .then(function(rel){
-      var a=(rel.assets||[]).filter(function(x){return /\.exe$/i.test(x.name);})[0];
-      if(!a)return;
-      btns.forEach(function(b){b.href=a.browser_download_url;});
-      infos.forEach(function(i){i.textContent=a.name+' · '+(a.size/1048576).toFixed(0)+' MB';});
-    }).catch(function(){});
+  var owner = 'Millyskai';
+  var repo = 'LifeQuest';
+  var releaseUrl = 'https://github.com/' + owner + '/' + repo + '/releases/latest';
+  var apiUrl = 'https://api.github.com/repos/' + owner + '/' + repo + '/releases/latest';
+
+  var buttons = document.querySelectorAll('.dl');
+  var infos = document.querySelectorAll('.info');
+
+  // Luôn có link dự phòng đến trang Releases nếu API không tải được.
+  buttons.forEach(function(button){
+    button.href = releaseUrl;
+    button.target = '_blank';
+    button.rel = 'noopener';
+  });
+
+  fetch(apiUrl, {
+    headers: { 'Accept': 'application/vnd.github+json' }
+  })
+    .then(function(response){
+      if (!response.ok) {
+        throw new Error('GitHub API trả về HTTP ' + response.status);
+      }
+      return response.json();
+    })
+    .then(function(release){
+      var assets = release.assets || [];
+      var asset = assets.find(function(item){
+        return /\.exe$/i.test(item.name);
+      });
+
+      if (!asset) {
+        infos.forEach(function(info){
+          info.textContent = 'Chưa tìm thấy file .exe trong bản Release mới nhất. Nhấn nút để xem các tệp trên GitHub.';
+        });
+        return;
+      }
+
+      buttons.forEach(function(button){
+        button.href = asset.browser_download_url;
+        button.removeAttribute('target');
+        button.removeAttribute('rel');
+      });
+
+      var sizeMB = (asset.size / 1048576).toFixed(1);
+      infos.forEach(function(info){
+        info.textContent = asset.name + ' · ' + sizeMB + ' MB';
+      });
+    })
+    .catch(function(error){
+      infos.forEach(function(info){
+        info.textContent = 'Không lấy được thông tin tải tự động. Nhấn nút để mở GitHub Releases.';
+      });
+      console.warn('Không thể tải thông tin GitHub Release:', error);
+    });
 })();
 </script>
 </body>
